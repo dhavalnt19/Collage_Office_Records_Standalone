@@ -1,2 +1,40 @@
-# Collage_Office_Records_Standalone
-Standalone Windows edition of Collage Office Records RC6.2.4. Offline local SQLite, no Docker or Wi-Fi integration. Preview for pilot testing.
+# Collage Office Records · RC6.2.4 Standalone Preview
+Windows 10/11 64-bit (x86-64), fresh installation only.
+
+## Install
+1. Review the supplied SHA-256 checksums with your IT operator. This preview is unsigned and has not been run on a real Windows workstation. Do not disable SmartScreen, antivirus, or office policies.
+2. Run Collage_Office_Records_Standalone_Windows_Setup.exe on your test Windows PC. It installs per Windows user in %LOCALAPPDATA%\CollageOfficeStandalone\App. It does not require Docker, PostgreSQL, a Python installation, administrator rights, or a network connection. Microsoft Edge or Chrome is used in app-window mode; if both are missing the system browser is used.
+3. Open the **Collage Office Records (Standalone)** desktop shortcut. The first launch creates an empty local database and opens the one-time administrator setup. Create a unique username and strong password. No default account exists.
+4. Open Settings, set the college name, logo, certificate signer and daily backup hour. Use fictional records for the initial pilot. Sample import CSVs are installed under App\Samples; open them with the Start menu Samples shortcut.
+5. Sign out after work. To stop the background service, right-click the Collage Office notification-area icon and choose **Exit application**. Closing the app window alone keeps the local backup service available. Reopen the window using that icon. Do not turn off the machine during writes or recovery.
+
+## Local data and privacy
+The source application retains the original RC6.2.4 business features. Faculty accounts work on the same PC, subject to their original assigned-record permissions. The service listens only on 127.0.0.1 on an unused port; network sharing and remote device pairing are unavailable. This is a separate installation, not a synchronized copy of the Docker edition.
+
+All data is stored in %LOCALAPPDATA%\CollageOfficeStandalone\Data, separate from program files. This is tied to the Windows user who installed the app. Do not share this Windows account with unauthorized users. The SQLite database itself is not encrypted: ask IT to enforce disk encryption, user-profile permissions, endpoint security and secure disposal. The local data and application logs must never be placed in a public repository. Encrypted backups are protected by a key, not a password; protect the key as carefully as the records.
+
+## Backup / test recovery
+- Open System, select **Back up now**. The local service also makes automatic backups after the configured India-time hour if the app is running. Keep it running until the verified timestamp appears.
+- The encrypted .enc archive is authenticated, decrypted into an isolated in-memory SQLite database, and checked for integrity, foreign keys and record counts. Live data is not changed.
+- Automatic duplicate review backups are mandatory before archiving, merging or undoing. If a backup fails, the destructive action stays blocked. Fix the storage error and start a new review.
+- Select an archive under **Verify restore** in System to test it. Make an independent copy of the encrypted archive on approved external storage. Copy Data\recovery.key to a different protected location. Do not put the key with the backups or share installation.json.
+- Backups do not contain active sessions, remote browser approvals or pending duplicate reviews. A full restore therefore requires a new login.
+
+## Full restore
+Close the app using the tray and select **Collage Office Recovery** in Start. Enter the full path of the standalone .enc archive. On a new Windows profile with no installation configuration the utility asks for the original recovery.key path. When replacing an existing installation with accounts, the utility also requires its active administrator credentials. It authenticates the archive, displays record counts, stages a new database, and requires typing RESTORE. If an existing database is present, it makes a verified encrypted backup before replacing it. It refuses to overwrite if the existing backup cannot be made. In that case preserve the original database and key; ask IT to recover in an isolated profile. Do not delete the original files first. Restoring is not a migration from Docker/PostgreSQL.
+
+## Updates and uninstall
+Exit the app before installing a newer preview. Installer changes program files only; on a future schema migration the launcher takes a verified backup first. Uninstalling removes program files and shortcuts, but **keeps Data and the separate Browser profile**. To remove those, arrange authorized secure disposal only after backups and recovery keys are protected. No automatic publishing or updates are configured.
+
+## Pilot checklist (actual Windows PC)
+- Installer opens in intended user account; open app while disconnected from network.
+- Create admin, log out, sign back in; check correct portal name and no sharing UI.
+- Test courses, students, faculty permissions, imports, fees, results, certificates, printing and exports.
+- Duplicate archive/merge/undo works with actual verified backup; bad password and failed backup block actions.
+- Resize app at office screen resolutions and display scaling. Try print preview and save Excel/Word exports.
+- Check manual and scheduled backups, external copy and recovery key, restore drill, full restore in an isolated Windows account.
+- Close/reopen, restart Windows, verify data persists; try uninstall/reinstall on a fictional dataset.
+- Do not use real student records before these checks and IT approval.
+
+## Source
+The original uploaded RC6.2.4 ZIP and GitHub repository are unchanged. This preview is independently packaged from a local copy. It is intended for review before any distribution.

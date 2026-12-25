@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<section class="sheet"><h1>Set up your office</h1><p>Create the first administrator account. Keep these credentials private.</p><form method="post">{% csrf_token %}{{form.as_p}}<button>Create administrator</button></form></section>{% endblock %}
