@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block content %}
+<section class="sheet"><a href="/faculty/">← Faculty</a>
+<h1>Faculty photo</h1>
+<div class="row">{% include "avatar.html" with person=teacher %}<b>{{teacher.get_full_name|default:teacher.username}}</b></div>
+<p>Optional · JPEG or PNG up to 2 MB and 6 megapixels. Photos are cropped to a square. Initials appear when a photo is absent.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<label>Choose photo <input type="file" accept="image/png,image/jpeg" id="photo" name="photo" required></label>
+<p><img id="portraitPreview" width="160" height="160" style="object-fit:cover;border-radius:50%" hidden alt="New photo preview"></p>
+<button>Save photo</button> <a href="/faculty/">Cancel</a></form>
+{% if teacher.workspace.portrait %}<form method="post" onsubmit="return confirm('Remove this faculty photo?')">{% csrf_token %}<button class="danger" name="action" value="remove">Remove photo</button></form>{% endif %}
+</section>
+<script>
+const fileField=document.querySelector('#photo'), preview=document.querySelector('#portraitPreview');
+fileField.onchange=()=>{
+ const file=fileField.files[0];
+ if(preview.src) URL.revokeObjectURL(preview.src);
+ preview.hidden=true;
+ fileField.setCustomValidity('');
+ if(!file)return;
+ if(file.size>2097152||!['image/jpeg','image/png'].includes(file.type)){
+ fileField.setCustomValidity('Select a JPEG or PNG up to 2 MB.');fileField.reportValidity();return;}
+ preview.src=URL.createObjectURL(file);preview.hidden=false;
+};
+</script>{% endblock %}

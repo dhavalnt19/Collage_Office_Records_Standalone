@@ -51,6 +51,11 @@ def common(r):
     name = (control and control.portal_name) or policy().college
     if not r.user.is_authenticated:
         return {"brand": name, "control": control}
+    from .hybrid import COLUMNS
+    prefs = getattr(getattr(r.user, "workspace", None), "preferences", {})
+    widths = prefs.get("widths", [0] * 6)
+    columns = [(name, widths[i], i in prefs.get("hidden", []), 2 <= i <= 4)
+               for i, name in enumerate(COLUMNS)]
     topic = r.path.strip("/").split("/")[0] or "register"
     topic = {"delete": "recovery", "batch": "recovery", "guide": "register"}.get(
         topic, topic
@@ -58,6 +63,10 @@ def common(r):
     return {
         "control": control,
         "topic": topic,
+        "prefs": prefs, "columns": columns,
+        "switches": [("collapsed", "Minimize sidebar"), ("compact", "Compact tables"),
+                     ("show_title", "Always show the portal title on Dashboard")],
+        "dashboard": r.path == "/" and not r.GET,
         "brand": name,
     }
 

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block content %}
-<a href="/">← Register</a><h1>{{e.student.name}}</h1>{{e.student.code}} · REG-{{e.pk}} · {{e.offering}} · <mark>{{e.status}}</mark>
+<a href="/register/">← Register</a><h1>{{e.student.name}}</h1>{{e.student.code}} · REG-{{e.pk}} · {{e.offering}} · <mark>{{e.status}}</mark>
 {% if user.is_superuser %}<p><a href="/manage/{{e.pk}}/">Edit, assign or restore →</a> · <a href="/apply/?student={{e.student_id}}">Register for another course</a> · <a class="delete" href="/delete/entry/{{e.pk}}/">Delete registration</a></p>{% endif %}<section>{% if user.is_superuser and e.source_fields %}<details><summary>IndiaAI registration details</summary><table>{% for k,v in e.source_fields.items %}<tr><th>{{k}}</th><td>{{v}}</td></tr>{% endfor %}</table></details>{% endif %}{% for k,v in e.student.extra.items %}<p>{{k}} · {{v}}</p>{% endfor %}Applied {{e.applied}} · {{e.student.phone}} {% if e.enrolled %} · Enrolled {{e.enrolled}}{% endif %}{% if e.expiry %} · Exit {{e.exit_date}} · Records to review {{e.expiry}}{% endif %}
 <form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{e.revision}}">
 {% if user.is_superuser and e.status == 'Applied' %}<p><button name="action" value="Active">Enroll</button> <button name="action" value="Declined">Decline</button></p>{% endif %}

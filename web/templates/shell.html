@@ -1,0 +1,24 @@
+<header>
+{% if user.is_authenticated %}
+<nav id="side" aria-label="Workspace">
+<div class="wordmark"><b>CO</b> Office Records</div>
+<small>WORKSPACE</small>
+<a href="/">Dashboard</a><a href="/register/">Student register</a>
+{% if user.is_superuser %}<a href="/courses/">Courses</a><a href="/faculty/">Faculty</a>{% endif %}
+<a href="/?status=Completed">Alumni</a><a href="/calendar/">Calendar</a>
+{% if user.is_superuser %}<small>MANAGEMENT</small>
+<a href="/duplicates/">Duplicates</a><a href="/import/">Import</a><a href="/reports/">Reports</a><a href="/recovery/">Recycle Bin</a>
+<small>ADMINISTRATION</small><a href="/system/">System</a><a href="/settings/">Settings</a>{% endif %}
+<a href="/log/">Activity history</a><a href="/guide/">Help &amp; Guide</a>
+<form action="/logout/" method="post">{% csrf_token %}<button>Sign out · {{user}}</button></form>
+<small>RC6.3 · STANDALONE</small>
+</nav>{% endif %}
+<div class="bar">
+{% if user.is_authenticated %}<button type="button" id="menu" aria-controls="side" aria-label="Toggle sidebar">☰</button>{% endif %}
+<div class="brand {% if dashboard and not prefs.show_title %}reveal{% endif %}">
+{% if dashboard and not prefs.show_title %}<button type="button" id="reveal" aria-label="Show portal title" aria-expanded="false">Portal title ⌄</button>{% endif %}
+<strong>{% if control.logo %}<img src="{{control.logo}}" alt="Institute">{% endif %}{{brand|default:"Collage Office Records"}}</strong></div>
+{% if user.is_authenticated %}<div class="account">{% include "avatar.html" with person=user %} <span>{{user.username}}</span></div>
+<button class="plain" id="workspace" type="button" onclick="document.getElementById('display').showModal()">Layout</button>
+{% endif %}</div></header>
+{% if user.is_authenticated %}{% include 'display.html' %}{% endif %}

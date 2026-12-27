@@ -1,0 +1,11 @@
+<dialog id="display"><h2>My workspace</h2>
+<form action="/preferences/" method="post" id="prefs">{% csrf_token %}
+<input type="hidden" name="back" value="{{request.path}}">
+{% for key,label in switches %}<label><input type="checkbox" name="{{key}}" {% if key == "collapsed" and prefs.collapsed or key == "compact" and prefs.compact or key == "show_title" and prefs.show_title %}checked{% endif %}> {{label}}</label>{% endfor %}
+<p>Register layout · clear a width to size it automatically.</p>
+{% for label,width,hidden,optional in columns %}
+<div class="row"><label style="flex:1">{{label}} <input type="number" min="100" max="600" placeholder="Auto (px)" name="w{{forloop.counter0}}" value="{{width|default:''}}"></label>
+{% if optional %}<label><input type="checkbox" name="hide{{forloop.counter0}}" {% if hidden %}checked{% endif %}> Hide</label>{% endif %}</div>
+{% endfor %}
+<p><button>Save layout</button> <button type="button" class="plain" onclick="this.closest('dialog').close()">Cancel</button></p>
+</form></dialog>

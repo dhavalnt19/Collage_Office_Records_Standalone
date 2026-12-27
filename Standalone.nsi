@@ -7,10 +7,10 @@ OutFile "Collage_Office_Records_Standalone_Windows_Setup.exe"
 InstallDir "$LOCALAPPDATA\CollageOfficeStandalone\App"
 RequestExecutionLevel user
 SetCompressor zlib
-VIProductVersion "6.2.4.1"
+VIProductVersion "6.3.0.0"
 VIAddVersionKey "ProductName" "Collage Office Records Standalone Preview"
 VIAddVersionKey "FileDescription" "Windows x64 offline installer"
-VIAddVersionKey "FileVersion" "RC6.2.4 Standalone Preview"
+VIAddVersionKey "FileVersion" "RC6.3 Hybrid Standalone"
 VIAddVersionKey "LegalCopyright" "Collage Office Records"
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_WELCOME
@@ -46,7 +46,7 @@ Section "Standalone"
   CreateShortCut "$SMPROGRAMS\Collage Office Standalone\Samples.lnk" "$INSTDIR\Samples"
   CreateShortCut "$SMPROGRAMS\Collage Office Standalone\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "DisplayName" "Collage Office Records Standalone"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "DisplayVersion" "RC6.2.4 Standalone Preview"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "DisplayVersion" "RC6.3 Hybrid Standalone"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "NoRepair" 1

@@ -1,0 +1,1 @@
+{% if person.workspace.portrait %}<img class="avatar" src="{{person.workspace.portrait}}" alt="">{% else %}<span class="avatar" aria-hidden="true">{{person.first_name|default:person.username|first|upper}}{{person.last_name|first|upper}}</span>{% endif %}

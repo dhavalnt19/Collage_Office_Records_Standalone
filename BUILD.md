@@ -1,6 +1,6 @@
 # Standalone source build instructions
 
-This is a self-contained source snapshot from the uploaded RC6.2.4 release; no repository has been changed.
+RC6.3 Hybrid Standalone builds from the RC6.2.4 Windows pilot source.
 
 ## Windows offline preview installer
 Install build-time Python and NSIS 3.11 (or compatible). Install Pillow on the build machine.
@@ -21,6 +21,7 @@ In an isolated virtual environment install the requirements-standalone.txt (nati
 - python manage.py makemigrations --check --dry-run
 - python manage.py test records --noinput
 - python integration_standalone.py
+- python upgrade_standalone_test.py
 - python capacity_standalone_test.py
 - python browser_standalone_test.py (requires Playwright and compatible Chromium binary specified by COLLAGE_CHROMIUM)
 

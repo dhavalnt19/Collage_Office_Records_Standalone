@@ -1,10 +1,10 @@
-# Collage Office Records · RC6.2.4 Standalone Preview
-Windows 10/11 64-bit (x86-64), fresh installation only.
+# Collage Office Records · RC6.3 Hybrid Standalone
+Windows 10/11 64-bit (x86-64), for pilot use.
 
 ## Install
 1. Review the supplied SHA-256 checksums with your IT operator. This preview is unsigned and has not been run on a real Windows workstation. Do not disable SmartScreen, antivirus, or office policies.
 2. Run Collage_Office_Records_Standalone_Windows_Setup.exe on your test Windows PC. It installs per Windows user in %LOCALAPPDATA%\CollageOfficeStandalone\App. It does not require Docker, PostgreSQL, a Python installation, administrator rights, or a network connection. Microsoft Edge or Chrome is used in app-window mode; if both are missing the system browser is used.
-3. Open the **Collage Office Records (Standalone)** desktop shortcut. The first launch creates an empty local database and opens the one-time administrator setup. Create a unique username and strong password. No default account exists.
+3. Open the **Collage Office Records (Standalone)** desktop shortcut. On a fresh installation, the first launch creates an empty local database and opens the one-time administrator setup. Create a unique username and strong password. No default account exists.
 4. Open Settings, set the college name, logo, certificate signer and daily backup hour. Use fictional records for the initial pilot. Sample import CSVs are installed under App\Samples; open them with the Start menu Samples shortcut.
 5. Sign out after work. To stop the background service, right-click the Collage Office notification-area icon and choose **Exit application**. Closing the app window alone keeps the local backup service available. Reopen the window using that icon. Do not turn off the machine during writes or recovery.
 
@@ -36,5 +36,12 @@ Exit the app before installing a newer preview. Installer changes program files 
 - Close/reopen, restart Windows, verify data persists; try uninstall/reinstall on a fictional dataset.
 - Do not use real student records before these checks and IT approval.
 
-## Source
-The original uploaded RC6.2.4 ZIP and GitHub repository are unchanged. This preview is independently packaged from a local copy. It is intended for review before any distribution.
+## RC6.3 layout
+
+Use Dashboard for monthly totals and Student register for the table. Select Layout to save sidebar, density, column width, optional column visibility and title settings for your own account. Leave widths blank for automatic sizing. Hover, focus or tap Portal title to show it. Escape closes it. Reports is available to administrators. Changes to data entry forms trigger a browser warning when you leave without saving. This warning cannot recover changes after a crash or session expiry.
+
+An administrator can open Faculty and select Photo after creating an account. Use an authorized JPEG or PNG (2 MB and 6 megapixels maximum). Saving keeps only a cropped 256 by 256 JPEG in SQLite. The image is included in new encrypted archives. Removing it does not erase older backups. Photo access follows the account and administrator permissions. Use disk encryption and protect the Windows login because the local database is not encrypted.
+
+## Upgrade from RC6.2.4 Standalone
+
+Start with an isolated Windows test profile and fictional records. In System create and verify an encrypted backup, retain a separate copy of the recovery key and exit from the tray. Use the same Windows account and install to the default location. Launch once and allow automatic pre-migration backup and schema upgrade to finish. If first-time setup appears unexpectedly on an existing installation, stop and check the Windows account and data directory. Verify prior registrations, users, assignments and settings. Run a fresh backup and restore drill. Do not downgrade an upgraded database. Keep the prior release and its matching archive for recovery on an isolated profile.

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<h1>Reports &amp; exports</h1>
+<div class="cards">
+<section><h2>Applications</h2><p>Export all current registrations or filter by course, dates and status.</p><a class="btn" href="/export/">Export Excel</a> <a href="/register/">Filter first</a></section>
+<section><h2>Duplicate review</h2><p>Review potential matches and same-batch applications.</p><a href="/duplicates/?download=1">Student report</a> · <a href="/duplicates/?show=applications&amp;download=1">Application report</a></section>
+<section><h2>Imports</h2><p>Check previous imports and their saved mappings.</p><a href="/imports/">Open history</a></section>
+<section><h2>Certificates and results</h2><p>Open a completed registration to review its documents.</p><a href="/register/?status=Completed">Find an alumnus</a></section>
+</div>{% endblock %}

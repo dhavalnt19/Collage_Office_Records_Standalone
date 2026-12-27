@@ -204,3 +204,9 @@ class DuplicateReview(m.Model):
     signature = m.CharField(max_length=64)
     state = m.CharField(max_length=12, default="pending")
     archive = m.CharField(max_length=120, blank=True)
+
+
+class Workspace(m.Model):
+    user = m.OneToOneField(User, on_delete=m.CASCADE, related_name="workspace")
+    portrait = m.TextField(blank=True)
+    preferences = m.JSONField(default=dict, blank=True)

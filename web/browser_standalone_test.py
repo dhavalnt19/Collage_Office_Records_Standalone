@@ -48,18 +48,59 @@ with tempfile.TemporaryDirectory(prefix="collage-browser-") as folder:
                     course=Offering.objects.create(course="Test Course",batch="A",start=localdate(),end=localdate(),fee=0)
                     for student in (a,b):
                         Entry.objects.create(student=student,offering=course,fee=0,threshold=40)
+                    User.objects.create_user("sampleteacher", first_name="Anita", last_name="Sharma")
                     return a.pk,b.pk
                 finally:
                     connection.close()
             with ThreadPoolExecutor(max_workers=1) as pool:
                 a,b=pool.submit(fixture).result()
-            for width in (1280,390):
+            page.goto(url+"/")
+            if os.getenv("HYBRID_CAPTURE"):
+                page.screenshot(path=os.environ["HYBRID_CAPTURE"])
+            assert not page.locator(".brand strong").is_visible()
+            page.locator("#reveal").hover()
+            assert page.locator(".brand strong").is_visible()
+            page.locator("main h1").hover()
+            page.locator(".brand strong").wait_for(state="hidden")
+            page.locator("#reveal").focus()
+            assert page.locator(".brand strong").is_visible()
+            page.keyboard.press("Escape")
+            page.locator("#workspace").click()
+            page.locator("[name=compact]").check()
+            page.locator("[name=w2]").fill("245")
+            page.locator("[name=hide4]").check()
+            page.locator("#prefs button").first.click()
+            page.wait_for_selector("body.compact")
+            page.goto(url+"/register/")
+            assert page.locator("#applications th").nth(4).is_hidden()
+            page.goto(url+"/faculty/")
+            page.get_by_role("link", name="Photo",exact=True).click()
+            from PIL import Image
+            from io import BytesIO
+            image=BytesIO()
+            Image.new("RGB",(150,180),"teal").save(image,"PNG")
+            page.locator("#photo").set_input_files({"name":"test.png","mimeType":"image/png","buffer":image.getvalue()})
+            page.wait_for_selector("#portraitPreview")
+            page.get_by_role("button", name="Save photo").click()
+            page.wait_for_selector("table img.avatar")
+            page.goto(url+"/appearance/")
+            page.locator("#portal").fill("Unsaved example")
+            dialogs=[]
+            def discard(dialog):
+                dialogs.append(dialog.type)
+                dialog.accept()
+            page.once("dialog",discard)
+            page.locator('#side a[href="/"]').click()
+            page.wait_for_url(url+"/")
+            assert dialogs==["beforeunload"],dialogs
+            print("PASS: title hover and keyboard, layout persistence, photo upload, unsaved warning")
+            for width in (1280,1024,768,390,320):
                 page.set_viewport_size({"width":width,"height":800})
-                for route in ("/","/courses/","/duplicates/","/duplicates/compare/%s/%s/"%(a,b),"/system/","/settings/","/import/","/recovery/","/guide/"):
+                for route in ("/","/register/","/reports/","/faculty/","/faculty/2/photo/","/calendar/","/record/1/","/manage/1/","/log/","/appearance/","/courses/","/duplicates/","/duplicates/compare/%s/%s/"%(a,b),"/system/","/settings/","/import/","/recovery/","/guide/"):
                     response=page.goto(url+route)
                     assert response.status==200,(route,response.status)
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(width,route,"horizontal overflow")
-                print(f"PASS: nine pages at {width}px, no document-wide horizontal overflow")
+                print(f"PASS: 18 pages at {width}px, no document-wide horizontal overflow")
             page.set_viewport_size({"width":1280,"height":800})
             page.goto(url+"/duplicates/")
             with page.expect_download() as dl:

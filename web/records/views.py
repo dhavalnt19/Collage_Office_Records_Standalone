@@ -94,6 +94,10 @@ def home(r):
     from .desk import metrics
 
     data = filtered(r)
+    totals = metrics(data)
+    months = totals["months"][-6:]
+    totals["chart_max"] = max((m["n"] for m in months), default=1)
+    totals["recent_months"] = months
     groups = []
     for row in (
         filtered(r, True)
@@ -129,7 +133,7 @@ def home(r):
         {
             "maintenance": Maintenance.objects.first() if r.user.is_superuser else None,
             "cycles": cycles,
-            **metrics(data),
+            **totals,
             **extra,
             "maximum": maximum,
             "rows": Paginator(data, 25).get_page(r.GET.get("page")),
@@ -1354,7 +1358,7 @@ def faculty(r, pk=None, restore=False):
     admin(r)
     users = User.objects.filter(
         is_active=True, is_superuser=False, is_staff=False
-    ).order_by("username")
+    ).select_related("workspace").order_by("username")
     inactive = User.objects.filter(
         is_active=False, is_superuser=False, is_staff=False
     ).order_by("username")
