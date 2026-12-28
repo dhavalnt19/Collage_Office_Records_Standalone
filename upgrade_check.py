@@ -56,6 +56,18 @@ def run():
         key=config['vault_key'].encode()
         directory=data/'backups'
         old=set(directory.glob('*.enc'))
+        if stage=="upgrade":
+            from unittest.mock import patch
+            with patch("records.sqlite_vault.create_archive", side_effect=OSError("simulated backup failure")):
+                try:
+                    launcher.migrate()
+                except OSError as exc:
+                    check(str(exc)=="simulated backup failure","Unexpected migration exception")
+                else:
+                    raise RuntimeError("Backup failure did not block migration")
+            with closing(sqlite3.connect(dbfile)) as db:
+                check(snapshot(db)==expected["tables"], "Records changed after blocked migration")
+            print("PASS failed backup blocks migration without changing records")
         launcher.migrate()
         call_command('check',verbosity=0)
         has_workspace='records_workspace' in connection.introspection.table_names()

@@ -65,6 +65,8 @@ class RecordBook : Form {
         Shown+=Start;
     }
     protected override void WndProc(ref Message m){
+        // A title-bar close or Alt+F4 should keep this exact WebView alive.
+        if(m.Msg==0x0010 && !exit){Hide();m.Result=IntPtr.Zero;return;}
         base.WndProc(ref m);
         if(m.Msg!=0x84 || full)return;
         Point p=PointToClient(Cursor.Position);
