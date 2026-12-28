@@ -11,7 +11,7 @@
 <small>ADMINISTRATION</small><a href="/system/">System</a><a href="/settings/">Settings</a>{% endif %}
 <a href="/log/">Activity history</a><a href="/guide/">Help &amp; Guide</a>
 <form action="/logout/" method="post">{% csrf_token %}<button>Sign out · {{user}}</button></form>
-<small>RC6.3 · STANDALONE</small>
+
 </nav>{% endif %}
 <div class="bar">
 {% if user.is_authenticated %}<button type="button" id="menu" aria-controls="side" aria-label="Toggle sidebar">☰</button>{% endif %}

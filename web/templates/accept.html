@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block content %}
+<section class="sheet"><h1>Review applications</h1>
+{% for reason in skipped %}<p class="notice">{{reason}}</p>{% endfor %}
+{% if valid %}<p>These registrations will become active today. Payment status will stay the same.</p>
+<table><tr><th>Reference</th><th>Student</th><th>Course · batch</th><th>Fee</th></tr>
+{% for e in valid %}<tr><td>REG-{{e.pk}}</td><td>{{e.student}}</td><td>{{e.offering}}</td><td>{{e.payment}}</td></tr>{% endfor %}</table>
+<form method="post">{% csrf_token %}<input type="hidden" name="ticket" value="{{ticket}}"><button>Accept {{valid|length }}</button> <a href="/register/">Cancel</a></form>
+{% else %}<a href="/register/">Back to student register</a>{% endif %}</section>{% endblock %}

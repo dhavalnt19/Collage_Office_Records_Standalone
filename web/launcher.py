@@ -88,9 +88,12 @@ def migrate():
     executor = MigrationExecutor(connection)
     plan = executor.migration_plan(executor.loader.graph.leaf_nodes())
     existing = "records_student" in connection.introspection.table_names()
-    if existing and plan:
+    marker = DATA / "last-build"
+    build = "6.3.1"
+    if existing and (plan or not marker.exists() or marker.read_text() != build):
         create_archive(DATA / "office.sqlite3", DATA / "backups", os.environ["VAULT_KEY"].encode())
     call_command("migrate", interactive=False, verbosity=0)
+    private_write(marker, build)
     # WAL allows short readers and background snapshots without blocking each other.
     connection.cursor().execute("PRAGMA journal_mode=WAL")
     connection.close()
@@ -111,7 +114,7 @@ def open_window(url):
         webbrowser.open(url)
         notice("Edge or Chrome was not found. Opened the application in your default browser.")
 
-def launch():
+def launch(activation=None):
     from django.contrib.auth.models import User
     from django.core.wsgi import get_wsgi_application
     from django.db import connections
@@ -128,9 +131,12 @@ def launch():
                            threads=4, clear_untrusted_proxy_headers=True,
                            max_request_body_size=32 * 1024 * 1024)
     address = f"http://127.0.0.1:{server.effective_port}"
+    from desktop_host import Window
+    from records import updates
+    window = Window(open_window, notice)
     def open_app():
         token = os.environ.get("COLLAGE_SETUP_TOKEN")
-        open_window(address + ("/first-setup/?token=" + token if token else "/"))
+        window.show(address + ("/first-setup/?token=" + token if token else "/"))
     # Setup endpoint becomes unavailable after an account exists, so later
     # tray opens go straight to the main portal.
     def reopen(*_args):
@@ -151,27 +157,41 @@ def launch():
             stop.wait()
             return
         import pystray
-        from PIL import Image, ImageDraw
-        image = Image.new("RGB", (64, 64), "#102f4d")
-        d = ImageDraw.Draw(image)
-        d.rounded_rectangle((13, 10, 51, 54), radius=5, fill="#f0f6fa")
-        d.rectangle((21, 22, 43, 26), fill="#126860")
-        d.rectangle((21, 32, 43, 36), fill="#126860")
-        d.rectangle((21, 42, 35, 46), fill="#126860")
+        from PIL import Image
+        image = Image.open(APP.parent / "office.ico").convert("RGBA")
         def quit_app(icon, item):
-            icon.stop()
+            import ctypes
+            if ctypes.windll.user32.MessageBoxW(None, "Exit Record Book? Unsaved changes will be lost.", "Record Book", 0x24) == 6:
+                icon.stop()
         def folder(*_):
             os.startfile(str(DATA / "backups"))
         icon = pystray.Icon("CollageOfficeStandalone", image, "Collage Office Records",
                            menu=pystray.Menu(pystray.MenuItem("Open application", reopen, default=True),
                             pystray.MenuItem("Open backups folder", folder),
                             pystray.MenuItem("Exit application", quit_app)))
+        def watch():
+            while not stop.is_set():
+                try:
+                    if activation.wait():
+                        reopen()
+                        activation.confirm()
+                    window.monitor()
+                except Exception:
+                    logging.exception("Window activation failed")
+                if updates.PENDING.is_set():
+                    icon.stop()
+                    return
         def on_ready(icon):
             icon.visible = True
             open_app()
+            threading.Thread(target=watch,daemon=True).start()
+            threading.Thread(target=updates.periodic,args=(stop,),daemon=True).start()
         icon.run(setup=on_ready)
     finally:
         stop.set()
+        if activation:
+            activation.stopping = True
+        window.close()
         server.accepting = False
         server.task_dispatcher.shutdown(timeout=35)
         server.close()
@@ -179,6 +199,14 @@ def launch():
         from django.contrib.sessions.models import Session
         Session.objects.all().delete()
         connections.close_all()
+    if updates.PENDING.is_set():
+        import hashlib
+        from records.sqlite_vault import create_archive
+        installer, expected = updates.staged
+        if hashlib.sha256(installer.read_bytes()).hexdigest()!=expected:
+            raise RuntimeError("Installer changed. Update cancelled.")
+        create_archive(DATA / "office.sqlite3", DATA / "backups", os.environ["VAULT_KEY"].encode())
+        return installer
 
 def recovery():
     """Interactive offline restore. Data is accessible only to the Windows account running this utility."""
@@ -240,8 +268,16 @@ def recovery():
         stage.unlink(missing_ok=True)
 
 def main():
-    mutex = None
+    mutex = activation = installer = None
     if os.name == "nt":
+        from desktop_host import Activation
+        activation = Activation() if "--recover" not in sys.argv else None
+        if activation and activation.existing:
+            try:
+                activation.signal()
+                return
+            finally:
+                activation.close()
         import ctypes
         kernel32 = ctypes.windll.kernel32
         kernel32.CreateMutexW.restype = ctypes.c_void_p
@@ -256,10 +292,15 @@ def main():
             else:
                 configure()
                 django_start()
-                launch()
+                installer = launch(activation)
     finally:
         if mutex:
             kernel32.CloseHandle(mutex)
+        if activation:
+            activation.close()
+    if installer:
+        subprocess.Popen([str(installer),"/RESTARTBOOK"],close_fds=True,
+            env={k:v for k,v in os.environ.items() if k not in {"VAULT_KEY","OFFICE_KEY","COLLAGE_SETUP_TOKEN"}})
 
 if __name__ == "__main__":
     DATA.mkdir(parents=True, exist_ok=True)

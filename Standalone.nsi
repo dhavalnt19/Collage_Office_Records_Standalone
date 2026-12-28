@@ -7,11 +7,14 @@ OutFile "Collage_Office_Records_Standalone_Windows_Setup.exe"
 InstallDir "$LOCALAPPDATA\CollageOfficeStandalone\App"
 RequestExecutionLevel user
 SetCompressor zlib
-VIProductVersion "6.3.0.0"
+VIProductVersion "6.3.1.0"
 VIAddVersionKey "ProductName" "Collage Office Records Standalone Preview"
 VIAddVersionKey "FileDescription" "Windows x64 offline installer"
-VIAddVersionKey "FileVersion" "RC6.3 Hybrid Standalone"
+VIAddVersionKey "FileVersion" "RC6.3.1 Hybrid Standalone"
 VIAddVersionKey "LegalCopyright" "Collage Office Records"
+!define MUI_ICON "payload\office.ico"
+!define MUI_UNICON "payload\office.ico"
+!include "FileFunc.nsh"
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
@@ -35,6 +38,15 @@ Function .onInit
 FunctionEnd
 
 Section "Standalone"
+  IfFileExists "$LOCALAPPDATA\CollageOfficeStandalone\Data\office.sqlite3" 0 ready
+  IfFileExists "$INSTDIR\runtime\python.exe" 0 blocked
+  nsExec::ExecToLog '"$INSTDIR\runtime\python.exe" -c "import launcher as l,os; lock=l.exclusive(); lock.__enter__(); l.configure(); l.django_start(); from records.sqlite_vault import create_archive; create_archive(l.DATA / $\'office.sqlite3$\',l.DATA / $\'backups$\',os.environ[$\'VAULT_KEY$\'].encode())"'
+  Pop $0
+  StrCmp $0 "0" ready
+  blocked:
+  MessageBox MB_ICONSTOP "Cannot verify a pre-upgrade backup. Setup stopped without replacing the application." /SD IDOK
+  Abort
+  ready:
   SetOutPath "$INSTDIR"
   File /r "payload\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -46,11 +58,19 @@ Section "Standalone"
   CreateShortCut "$SMPROGRAMS\Collage Office Standalone\Samples.lnk" "$INSTDIR\Samples"
   CreateShortCut "$SMPROGRAMS\Collage Office Standalone\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "DisplayName" "Collage Office Records Standalone"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "DisplayVersion" "RC6.3 Hybrid Standalone"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "DisplayVersion" "RC6.3.1 Hybrid Standalone"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone" "NoRepair" 1
 SectionEnd
+Function .onInstSuccess
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/RESTARTBOOK" $1
+  IfErrors done
+  Exec '"$INSTDIR\runtime\pythonw.exe" "$INSTDIR\web\launcher.py"'
+  done:
+FunctionEnd
 
 Function un.onInit
   SetShellVarContext current
@@ -70,6 +90,11 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\Samples"
   Delete "$INSTDIR\Recovery.cmd"
   Delete "$INSTDIR\STANDALONE.md"
+  Delete "$INSTDIR\RecordBook.exe"
+  Delete "$INSTDIR\Microsoft.Web.WebView2.Core.dll"
+  Delete "$INSTDIR\Microsoft.Web.WebView2.WinForms.dll"
+  Delete "$INSTDIR\WebView2Loader.dll"
+  Delete "$INSTDIR\WebView2-LICENSE.txt"
   Delete "$INSTDIR\office.ico"
   Delete "$INSTDIR\requirements-standalone.txt"
   Delete "$INSTDIR\Uninstall.exe"

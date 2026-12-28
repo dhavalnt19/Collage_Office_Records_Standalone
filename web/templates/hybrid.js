@@ -20,6 +20,7 @@ if(by('menu')){
   sync();
  };
  let current=location.pathname;
+ if(current==='/register/' && new URLSearchParams(location.search).get('status')==='Completed')current='/?status=Completed';
  if(current==='/')current=location.search.includes('status=Completed')?'/?status=Completed':location.search?'/register/':'/';
  for(const a of by('side').querySelectorAll('a')){
   let dest=a.getAttribute('href');
@@ -51,4 +52,53 @@ document.addEventListener('submit',e=>{
  if(f.target!=='_blank')dirty.clear();
 });
 window.addEventListener('beforeunload',e=>{if(dirty.size){e.preventDefault();e.returnValue=true}});
+})();
+(()=>{
+ const mode=document.querySelector('#recycleMode');
+ if(mode){
+   function display(recycle){
+     mode.setAttribute('aria-pressed',String(recycle));
+     mode.textContent=recycle?'Back to acceptance':'Select for Recycle Bin';
+     for(const e of document.querySelectorAll('#archive,.recycleChoice'))e.style.display=recycle?'':'none';
+     for(const e of document.querySelectorAll('#accept,input[form="accept"]'))e.style.display=recycle?'none':'';
+   }
+   mode.onclick=()=>{const recycle=mode.getAttribute('aria-pressed')==='true';
+     if(document.querySelector(recycle?'input[form="archive"]:checked':'input[form="accept"]:checked')){
+       if(!confirm('Clear the current selection?'))return;
+       document.querySelectorAll('input[form="archive"],input[form="accept"]').forEach(b=>b.checked=false);
+       sync();
+     }
+     display(!recycle);
+   };
+   display(false);
+ }
+ const all=document.querySelector('#selectPending');
+ if(!all)return;
+ const boxes=[...document.querySelectorAll('input[form="accept"]')], btn=document.querySelector('#approve');
+ function sync(){
+  const n=boxes.filter(x=>x.checked).length;
+  all.disabled=!boxes.length; all.checked=n>0&&n===boxes.length;all.indeterminate=n>0&&n<boxes.length;
+  btn.disabled=!n;btn.textContent='Accept selected ('+n+')';
+ }
+ all.onchange=()=>{boxes.forEach(b=>b.checked=all.checked);sync()};
+ boxes.forEach(b=>b.onchange=sync);sync();
+})();
+(()=>{
+ if(!document.body.classList.contains('staff'))return;
+ let generation=0;
+ const check=async()=>{
+   const token=++generation;
+   document.body.style.visibility='hidden';
+   if(document.hidden)return;
+   try{
+     const response=await fetch('/session-state/',{cache:'no-store'});
+     if(token!==generation)return;
+     if(response.status===204){document.body.style.visibility='';return}
+   }catch{if(token!==generation)return}
+   const link=document.createElement('a');
+   link.href='/login/';link.textContent='Session unavailable. Sign in again.';
+   link.style.cssText='visibility:visible;position:fixed;inset:0;background:white;padding:40px;z-index:99999';
+   document.body.append(link);
+ };
+ document.addEventListener('visibilitychange',check);
 })();

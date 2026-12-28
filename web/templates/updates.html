@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block content %}
+<h1>Application updates</h1>
+{% if pending %}<section>Installer verified. Preparing a backup before restarting. Keep this computer on.</section>
+{% else %}
+<section><h2>{{info.state}}</h2><p>Last successful check · {{checked|default:"No previous check"}}</p>
+<form method="post">{% csrf_token %}<button name="op" value="check">Check for updates</button></form>
+{% if info.tag %}{% if ready %}
+<form method="post">{% csrf_token %}<p>Save your work first. Record Book will verify the installer, back up your records and restart.</p>
+<label><input type="checkbox" required> I have saved my work and approve installation</label>
+<button name="op" value="install">Download &amp; update</button> <a href="/system/">Remind me later</a></form>
+{% else %}<p>Automatic installation is unavailable in this build. Use a verified standalone installer.</p>{% endif %}{% endif %}</section>
+<section><h2>Update preferences</h2><form method="post">{% csrf_token %}
+<p><label><input type="checkbox" name="auto" {% if info.auto %}checked{% endif %}> Check once a day using GitHub</label></p>
+<p><label><input type="checkbox" name="previews" {% if info.previews %}checked{% endif %}> Include preview releases</label></p>
+<button name="op" value="prefs">Save preferences</button></form>
+<p>Offline work remains available. Installation requires administrator approval and a verified backup.</p>
+{% if not ready %}<p>Manual installation only until a release verification key is configured in the build.</p>{% endif %}</section>
+<a href="/system/">Back to System</a>{% endif %}{% endblock %}

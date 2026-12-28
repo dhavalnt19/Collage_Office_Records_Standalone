@@ -96,11 +96,11 @@ with tempfile.TemporaryDirectory(prefix="collage-browser-") as folder:
             print("PASS: title hover and keyboard, layout persistence, photo upload, unsaved warning")
             for width in (1280,1024,768,390,320):
                 page.set_viewport_size({"width":width,"height":800})
-                for route in ("/","/register/","/reports/","/faculty/","/faculty/2/photo/","/calendar/","/record/1/","/manage/1/","/log/","/appearance/","/courses/","/duplicates/","/duplicates/compare/%s/%s/"%(a,b),"/system/","/settings/","/import/","/recovery/","/guide/"):
+                for route in ("/","/register/","/reports/","/faculty/","/faculty/2/photo/","/calendar/","/record/1/","/manage/1/","/log/","/appearance/","/courses/","/duplicates/","/duplicates/compare/%s/%s/"%(a,b),"/system/","/system/updates/","/?status=Completed","/settings/","/import/","/recovery/","/guide/"):
                     response=page.goto(url+route)
                     assert response.status==200,(route,response.status)
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),(width,route,"horizontal overflow")
-                print(f"PASS: 18 pages at {width}px, no document-wide horizontal overflow")
+                print(f"PASS: 20 pages at {width}px, no document-wide horizontal overflow")
             page.set_viewport_size({"width":1280,"height":800})
             page.goto(url+"/duplicates/")
             with page.expect_download() as dl:
@@ -113,6 +113,16 @@ with tempfile.TemporaryDirectory(prefix="collage-browser-") as folder:
             page.get_by_text("Encrypted backup created and verified.").wait_for()
             page.get_by_role("button",name="Verify restore").click()
             page.get_by_text("Isolated restore verified:",exact=False).wait_for()
+            page.goto(url+"/register/")
+            page.locator("#selectPending").check()
+            page.get_by_role("button",name="Accept selected (2)").click()
+            page.get_by_text("REG-1 needs duplicate review.").wait_for()
+            page.goto(url+"/system/updates/")
+            page.get_by_label("Include preview releases").check()
+            page.get_by_role("button",name="Save preferences").click()
+            page.get_by_text("Update preferences saved.").wait_for()
+            assert page.get_by_label("Include preview releases").is_checked()
+            print("PASS: select pending, duplicate holds and update preferences")
             assert not js_errors,js_errors
             assert not failed,failed
             print("PASS: manual backup, restore drill and no browser JavaScript errors or server 5xx")

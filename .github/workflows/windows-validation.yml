@@ -1,0 +1,122 @@
+name: Standalone Windows installer validation
+on:
+  push:
+    branches: ['ci/rc631-windows-validation']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    name: Upgrade ${{ matrix.baseline }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        baseline: ['6.2.4','6.3']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Identify Windows runner and prepare toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber | Format-List
+          python -m pip install Pillow==13.0.0
+          if ($LASTEXITCODE -ne 0) { throw 'Build dependency installation failed' }
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (!(Test-Path $nsis)) {
+            choco install nsis --version=3.11 -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
+          }
+          if (!(Test-Path $nsis)) { throw 'Missing NSIS compiler' }
+          & $nsis /VERSION
+          "NSIS_PATH=$nsis" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Fetch locked build inputs and known baseline
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cache = Join-Path $env:RUNNER_TEMP 'college-build'
+          New-Item -ItemType Directory -Path "$cache\wheels" -Force | Out-Null
+          Invoke-WebRequest 'https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip' -OutFile "$cache\python-3.13.17-embed-amd64.zip"
+          python -m pip download --dest "$cache\wheels" --platform win_amd64 --python-version 313 --implementation cp --abi cp313 --only-binary=:all: --no-deps -r requirements-standalone.lock.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned wheel download failed' }
+          $base = '14c2049b3b838afc6b242ed9bfce68251d6ff947'
+          if ('${{ matrix.baseline }}' -eq '6.3') {
+            $base = '5ab5f367138a99ed4a7170effa61fb356828bd1a'
+            "FROM63=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+          git worktree add --detach "$cache\old" $base
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline checkout failed' }
+          # The build script checks every input against BUILD_INPUT_SHA256.txt.
+          "BUILD_CACHE=$cache" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build both offline installers (not uploaded)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cache = $env:BUILD_CACHE
+          $embed = "$cache\python-3.13.17-embed-amd64.zip"
+          python "$cache\old\build_windows.py" --wheels "$cache\wheels" --python-embed $embed --makensis "$env:NSIS_PATH"
+          if ($LASTEXITCODE -ne 0) { throw 'RC6.2.4 build failed' }
+          $sdk = "$cache\sdk.zip"
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg' -OutFile $sdk
+          if ((Get-FileHash $sdk).Hash -ne 'ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74') { throw 'SDK checksum mismatch' }
+          Expand-Archive $sdk "$cache\sdk"
+          New-Item -ItemType Directory -Path desktop\bin -Force | Out-Null
+          Copy-Item "$cache\sdk\lib\net462\Microsoft.Web.WebView2.Core.dll","$cache\sdk\lib\net462\Microsoft.Web.WebView2.WinForms.dll","$cache\sdk\build\native\x64\WebView2Loader.dll" desktop\bin
+          Copy-Item "$cache\sdk\LICENSE.txt" desktop\bin\WebView2-LICENSE.txt
+          $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $compiler /target:winexe /platform:x64 "/win32icon:$cache\old\payload\office.ico" /out:desktop\bin\RecordBook.exe /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:desktop\bin\Microsoft.Web.WebView2.Core.dll /r:desktop\bin\Microsoft.Web.WebView2.WinForms.dll desktop\RecordBook.cs
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop compilation failed' }
+          python build_windows.py --wheels "$cache\wheels" --python-embed $embed --makensis "$env:NSIS_PATH"
+          if ($LASTEXITCODE -ne 0) { throw 'RC6.3 build failed' }
+          Get-FileHash "$cache\old\Collage_Office_Records_Standalone_Windows_Setup.exe", "./Collage_Office_Records_Standalone_Windows_Setup.exe" | Format-List
+      - name: Install baseline and validate upgrade in native Windows runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:LOCALAPPDATA 'CollageOfficeStandalone'
+          if (Test-Path $root) { throw 'Unexpected existing installation; refusing to proceed' }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CollageOfficeStandalone') { throw 'Existing uninstall entry' }
+          $installer = 'Collage_Office_Records_Standalone_Windows_Setup.exe'
+          $baseline = Join-Path "$env:BUILD_CACHE\old" $installer
+          $current = Join-Path $env:GITHUB_WORKSPACE $installer
+          $check = Join-Path $env:GITHUB_WORKSPACE 'upgrade_check.py'
+          $python = Join-Path $root 'App\runtime\python.exe'
+          function Install-Pilot([string] $file) {
+            $process = Start-Process -FilePath $file -ArgumentList '/S' -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Installer returned exit code $($process.ExitCode)" }
+            if (!(Test-Path $python)) { throw 'Installed runtime missing' }
+          }
+          function Invoke-Check([string] $stage) {
+            & $python -B $check $stage
+            if ($LASTEXITCODE -ne 0) { throw "Validation failed at $stage" }
+          }
+          Install-Pilot $baseline
+          if (Test-Path "$root\Data") { throw 'Baseline unexpectedly contains data' }
+          Invoke-Check seed
+          Install-Pilot $current
+          if (!(Test-Path "$root\App\web\records\migrations\0011_workspace.py")) { throw 'Upgrade payload missing migration' }
+          if (!(Test-Path "$root\App\RecordBook.exe")) { throw 'Desktop host missing' }
+          if (@(Get-ChildItem "$root\Data\backups\*.enc").Count -ne 1) { throw 'Missing installer backup' }
+          Write-Output 'PASS installer preflight archive'
+          Invoke-Check upgrade
+          Invoke-Check restart
+          Invoke-Check fresh
+          Write-Output 'PASS Windows installer, migration, backup, recovery and role checks'
+      - name: Exercise installed desktop shortcut and tray restoration
+        shell: pwsh
+        run: |
+          $app = Join-Path $env:LOCALAPPDATA 'CollageOfficeStandalone\App'
+          $shortcut = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Collage Office Records (Standalone).lnk'
+          & "$app\runtime\python.exe" -B ci\smoke.py $shortcut
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop smoke test failed' }

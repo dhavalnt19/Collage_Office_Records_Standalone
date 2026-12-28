@@ -56,5 +56,7 @@ d=ImageDraw.Draw(im)
 d.rounded_rectangle((24,18,104,110),radius=12,fill="#f0f6fa")
 for y in (43,63,83): d.rectangle((40,y,88 if y!=83 else 68,y+8),fill="#126860")
 im.save(payload/"office.ico",sizes=[(16,16),(32,32),(48,48),(64,64),(128,128)])
+for name in ("RecordBook.exe","WebView2Loader.dll","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","WebView2-LICENSE.txt"):
+    shutil.copy2(here/"desktop"/"bin"/name, payload/name)
 subprocess.run([a.makensis,"-V3" if __import__("os").name!="nt" else "/V3","Standalone.nsi"],cwd=here,check=True)
 print("Build complete")
